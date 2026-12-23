@@ -245,7 +245,7 @@ async function signInDiscord(){
   if(error)throw error;
   }catch(e){authGate('Connexion impossible',esc(e.message||String(e)),'err','<button class="b-or" onclick="signInDiscord()">Réessayer</button>');}
 }
-async function signOutDiscord(){
+async function signOutDiscord(){SIGNING_OUT=true;CURRENT_SESSION=null;CURRENT_PROFILE=null;try{purgePrivateState();}catch(e){}authGate('Déconnexion','Déconnexion en cours…','','');
   try{await withTimeout(SB.auth.signOut(),8000,'Déconnexion trop longue.');}catch(e){console.warn(e);}
   location.href=SITE_URL;
 }
@@ -260,15 +260,18 @@ async function authBoot(){
     if(error)throw error;
     CURRENT_SESSION=session;
     if(!session){
+      if(window.Officine)Officine.emit('auth-resolved');
       authGate('Connexion requise',"Utilisez votre compte Discord pour accéder à l'Officine.",'', '<button class="b-or" onclick="signInDiscord()">Se connecter avec Discord</button>');
       return false;
     }
     CURRENT_PROFILE=await fetchMyProfile(session.user.id);
     if(!CURRENT_PROFILE){
+      if(window.Officine)Officine.emit('auth-resolved');
       authGate('Profil introuvable',"Votre compte Discord est authentifié, mais aucun profil Officine n'a été créé.",'err','<button onclick="signOutDiscord()">Déconnexion</button>');
       return false;
     }
     if(!CURRENT_PROFILE.actif){
+      if(window.Officine)Officine.emit('auth-resolved');
       const who=esc(CURRENT_PROFILE.nom_affiche||(session.user.user_metadata&&session.user.user_metadata.full_name)||'Compte Discord');
       authGate('Accès en attente','<b>'+who+'</b><br>Votre compte est bien identifié. Un administrateur doit maintenant autoriser votre accès.','wait','<button onclick="signOutDiscord()">Déconnexion</button>');
       return false;
@@ -530,6 +533,22 @@ const Repo={
 /* 3. Chargement des données partagées + temps réel. Le localStorage ne garde qu'un panier non validé et des préférences. */
 const UI_KEY='officine_ui_prefs_v1';
 let DB=null,SHARED_CHANNEL=null,RELOAD_T=null,IS_RELOADING=false,ALL_PROFILES=null;
+let RELOAD_PENDING=false;
+/* Clé d'identité : utilisateur, rôle, activité, mode Visiteur. Toute donnée chargée en dépend. */
+let SESSION_GEN=0,SIGNING_OUT=false;
+function sessionKey(){const p=CURRENT_PROFILE||{};return [SESSION_GEN,currentUserId()||'',p.role||'',p.actif?1:0,p.stats_only?1:0].join('|');}
+function purgePrivateState(){
+  SESSION_GEN++;                                       /* toute requête partie avant ce point devient périmée */
+  clearTimeout(RELOAD_T);RELOAD_PENDING=false;
+  DB=blank();ALL_PROFILES=null;
+  try{STATS_SETTINGS=null;expensesCache=[];remindersCache=[];statsRequest++;}catch(e){}
+  try{closeM();closeD();}catch(e){}
+  const v=document.getElementById('view');if(v)v.innerHTML='<div class="empty">Chargement…</div>';
+  const a=document.getElementById('topAct');if(a)a.replaceChildren();
+  const n=document.getElementById('nav');if(n)n.replaceChildren();
+  const pr=document.getElementById('print');if(pr)pr.replaceChildren();
+  if(window.Officine)Officine.emit('session-reset');
+}
 
 function uiRead(){try{return JSON.parse(localStorage.getItem(UI_KEY)||'{}');}catch(e){return{};}}
 function uiWrite(v){try{localStorage.setItem(UI_KEY,JSON.stringify(v));}catch(e){}}
@@ -599,9 +618,9 @@ function mapJournal(x){
     refKind:x.ref_kind||'',refId:x.ref_id||''};
 }
 
-async function loadSharedData(doRender){
+async function loadSharedData(doRender){if(!CURRENT_PROFILE||!CURRENT_PROFILE.actif||SIGNING_OUT)return;
   if(statsOnly()){DB=blank();DB.settings.orgName='Officine';page='stats';if(doRender)render();return;}
-  if(IS_RELOADING)return;
+  if(IS_RELOADING){RELOAD_PENDING=true;return;}const GEN=sessionKey();
   IS_RELOADING=true;
   const st=document.getElementById('saveSt');if(st)st.textContent='chargement…';
   try{
@@ -667,18 +686,20 @@ async function loadSharedData(doRender){
     d.cart=Array.isArray(ui.cart)?ui.cart:[];
 
     d.expenses=await q('officine_expenses');d.expensePayments=await q('officine_expense_payments');
-    DB=d;
+    if(GEN!==sessionKey()){RELOAD_PENDING=true;return;}DB=d;
     save();
     if(doRender)render();
   }catch(e){
+    if(GEN!==sessionKey())return;
     console.error('Chargement Supabase',e);
     if(!DB)authGate('Erreur de chargement',esc(e&&e.message?e.message:String(e)),'err','<button class="b-or" onclick="location.reload()">Réessayer</button>');
     else dbErr(e);
   }finally{
-    IS_RELOADING=false;
+    IS_RELOADING=false;if(RELOAD_PENDING){RELOAD_PENDING=false;setTimeout(()=>{if(CURRENT_PROFILE&&CURRENT_PROFILE.actif)loadSharedData(true);},0);}
   }
 }
 function scheduleSharedReload(){
+  if(!CURRENT_PROFILE?.actif||SIGNING_OUT||statsOnly())return;
   clearTimeout(RELOAD_T);RELOAD_T=setTimeout(()=>{
     const editing=document.querySelector('.md.on,.dr.on')||document.activeElement?.matches('input,textarea,select');
     if(editing){scheduleSharedReload();return;}
@@ -686,12 +707,13 @@ function scheduleSharedReload(){
   },600);
 }
 async function refreshAccess(event){
+ if(SIGNING_OUT||!currentUserId())return;
  const affected=event?.new?.user_id||event?.old?.user_id;
  if(affected&&affected!==currentUserId())return;
  try{
- const profile=await fetchMyProfile(currentUserId());
+ const g=sessionKey(),profile=await fetchMyProfile(currentUserId());if(g!==sessionKey()||SIGNING_OUT)return;
  if(profile?.actif===CURRENT_PROFILE?.actif&&profile?.role===CURRENT_PROFILE?.role&&!!profile?.stats_only===!!CURRENT_PROFILE?.stats_only)return;
- CURRENT_PROFILE=profile;
+ CURRENT_PROFILE=profile;purgePrivateState();
  if(!profile?.actif){DB=blank();closeM();closeD();authGate('Accès désactivé','Votre accès a changé.','','<button onclick="location.reload()">Recharger</button>');return;}
  closeM();closeD();authOpenApp();await loadSharedData(true);startRealtime();
  }catch(e){dbErr(e);}
@@ -740,7 +762,7 @@ const PAGES=[
 ];
 let page='dash';
 function renderNav(){
-  document.getElementById('nav').innerHTML=PAGES.filter(p=>(!statsOnly()||p[0]==='stats')&&(p[0]!=='stats'||canStats())&&(!['inv','orders','purch','charges','journal'].includes(p[0])||canFinance())).map(p=>{
+  document.getElementById('nav').innerHTML=PAGES.filter(p=>(!statsOnly()||p[0]==='stats')&&(p[0]!=='stats'||canStats())&&(!['inv','orders','purch','charges','journal'].includes(p[0])||canFinance())&&(!window.Officine||Officine.canOpen(p[0]))).map(p=>{
     let b='';
     if(p[0]==='inv'){const n=DB.invoices.filter(i=>i.status==='À payer'||i.status==='Partiellement payé').length;if(n)b='<b>'+n+'</b>';}
     if(p[0]==='orders'){const n=DB.orders.filter(o=>['Demande','Acceptée','En préparation','Prête'].includes(o.status)).length;if(n)b='<b>'+n+'</b>';}
@@ -750,16 +772,16 @@ function renderNav(){
   }).join('');
   document.getElementById('cartBtn').textContent='🧺 '+DB.cart.length;
 }
-function go(p){if(p==='stats'&&!canStats())return noWrite();if(['inv','orders','purch','charges','journal'].includes(p)&&!canFinance())return noWrite();page=statsOnly()?'stats':p;render();}
+function go(p){if(window.Officine&&!Officine.canOpen(p))return noWrite();if(p==='stats'&&!canStats())return noWrite();if(['inv','orders','purch','charges','journal'].includes(p)&&!canFinance())return noWrite();page=statsOnly()?'stats':p;render();}
 function render(){
-  if((page==='stats'&&!canStats())||(['inv','orders','purch','charges','journal'].includes(page)&&!canFinance()))page='dash';
+  if((page==='stats'&&!canStats())||(['inv','orders','purch','charges','journal'].includes(page)&&!canFinance())||(window.Officine&&!Officine.canOpen(page)))page='dash';
   if(statsOnly())page='stats';
   renderNav();
   const t=PAGES.find(x=>x[0]===page);
   document.getElementById('ttl').textContent=t?t[2]:'';
   document.getElementById('topAct').innerHTML='';
   ({dash:vDash,patients:vPatients,consult:vConsult,inv:vInv,orders:vOrders,stock:vStock,
-    recipes:vRecipes,atelier:vAtelier,purch:vPurch,tarifs:vTarifs,journal:vJournal,stats:vStats,charges:vCharges,settings:vSettings}[page]||vDash)();
+    recipes:vRecipes,atelier:vAtelier,purch:vPurch,tarifs:vTarifs,journal:vJournal,stats:vStats,charges:vCharges,settings:vSettings}[page]||(window.Officine&&Officine.view(page))||vDash)();
   save();
 }
 document.getElementById('cartBtn').onclick=openCart;
@@ -1219,6 +1241,18 @@ async function sendToAtelier(pid,qty0,orderRef){
 }
 
 /* 9b. Atelier : même moteur de fabrication que Recettes */
+/* Un prix d'achat inconnu ou à confirmer n'est jamais compté comme zéro. */
+function buyKnownOf(p){if(!p||p.buyPrice==null)return false;return p.buyKnown===true||(p.buyKnown!==false&&num(p.buyPrice)>0);}
+function atelierCost(rows){let s=0,u=0;rows.forEach(r=>{const ip=P(r.pid);if(buyKnownOf(ip))s+=num(ip.buyPrice)*r.need;else u++;});return {sum:s,unknown:u};}
+function lineCostOf(ip,need){return buyKnownOf(ip)?{sum:num(ip.buyPrice)*need,unknown:0}:{sum:0,unknown:1};}
+function costText(c){return c.unknown?(c.sum>0?'Ø (partiel : '+sp(c.sum)+' connu)':'Ø'):sp(c.sum);}
+/* Coût réellement enregistré par les lots déjà fabriqués (colonne atelier_orders.cost, administrateurs et membres seulement). */
+function atRecorded(o){
+  if(!(o.produced>0))return '';
+  if(o.cost==null)return ' · Coût déjà fabriqué : <b>Ø</b>';
+  const t=o.costPartial===false?sp(o.cost):o.costPartial===true?'Ø (partiel : '+sp(o.cost)+' connu)':sp(o.cost)+' (historique, peut être incomplet)';
+  return ' · Coût déjà fabriqué : <b style="color:var(--or2)">'+t+'</b>';
+}
 let atF={bucket:'active',alch:'',mine:false};
 function atInBucket(o,b){
   if(b==='active')return o.status==='En attente'||o.status==='En cours';
@@ -1252,8 +1286,8 @@ function vAtelier(){
   h+='<div class="pan"><table><thead><tr><th style="width:26px"></th><th>N°</th><th>Objet</th><th class="right">Qté</th><th>Statut</th><th>Faisable</th><th>Alchimiste</th><th>Créé</th><th class="right">Actions</th></tr></thead><tbody>';
   if(!l.length)h+='<tr><td colspan="9" class="empty">Aucun ordre dans cette vue</td></tr>';
   l.forEach(o=>{
-    const rows=needs(o.pid,Math.max(0,o.qty-(o.produced||0))),miss=rows.filter(r=>r.miss>0);
-    const cost=rows.reduce((a,r)=>{const ip=P(r.pid);return a+(ip?num(ip.buyPrice):0)*r.need;},0);
+    const rows=needs(o.pid,Math.max(0,o.qty-(o.produced||0)),o.variantId),miss=rows.filter(r=>r.miss>0);
+    const cost=atelierCost(rows);
     const feasible=miss.length===0;
     const canAct=canWrite()&&(o.status==='En attente'||o.status==='En cours'||o.status==='Impossible');
     let act='';
@@ -1275,14 +1309,14 @@ function vAtelier(){
       '<td class="right" style="white-space:nowrap">'+act+(o.orderRef&&DB.orders.find(x=>x.id===o.orderRef)?' <button class="b-i" title="Voir la commande" onclick="event.stopPropagation();editOrder(\''+o.orderRef+'\')">📜</button>':'')+'</td></tr>';
     h+='<tr id="det-'+o.id+'" style="display:none"><td></td><td colspan="8" style="padding:0">'+
       '<div style="background:#100c08;padding:10px 14px;border-bottom:1px solid var(--line)">'+
-      '<div class="row" style="justify-content:space-between;margin-bottom:6px"><b class="tiny" style="color:var(--tx2);letter-spacing:.4px">RECETTE : CE QUE LA FABRICATION VA CONSOMMER</b><span class="small">Coût de revient : <b style="color:var(--or2)">'+sp(cost)+'</b></span></div>'+
+      '<div class="row" style="justify-content:space-between;margin-bottom:6px"><b class="tiny" style="color:var(--tx2);letter-spacing:.4px">RECETTE : CE QUE LA FABRICATION VA CONSOMMER</b>'+(canFinance()?'<span class="small">Coût simulé du reste à fabriquer : <b style="color:var(--or2)">'+costText(cost)+'</b>'+atRecorded(o)+'</span>':'')+'</div>'+
       '<table><tbody>'+
-       '<tr><td><span class="tag '+FCL[P(o.pid)?P(o.pid).family:'Autre']+'">'+fmt(o.qty)+'×</span> '+esc(PN(o.pid))+'</td><td class="right"><span class="tag t-w">'+fmt(Math.max(0,o.qty-(o.produced||0)))+' restant à fabriquer</span></td><td class="right mono muted" style="width:110px">'+sp(cost)+'</td></tr>'+
+       '<tr><td><span class="tag '+FCL[P(o.pid)?P(o.pid).family:'Autre']+'">'+fmt(o.qty)+'×</span> '+esc(PN(o.pid))+'</td><td class="right"><span class="tag t-w">'+fmt(Math.max(0,o.qty-(o.produced||0)))+' restant à fabriquer</span></td>'+(canFinance()?'<td class="right mono muted" style="width:110px">'+costText(cost)+'</td>':'')+'</tr>'+
        rows.map(r=>{
-         const ip=P(r.pid),lineCost=(ip?num(ip.buyPrice):0)*r.need;
+         const ip=P(r.pid),lineCost=lineCostOf(ip,r.need);
          return '<tr><td style="padding-left:22px">'+fmt(r.need)+'× '+esc(r.name)+'</td>'+
          '<td class="right">'+(r.miss>0?'<span class="tag t-d">'+fmt(r.miss)+' manquant</span>':'<span class="tag t-ok">'+fmt(r.av)+' du stock</span>')+'</td>'+
-         '<td class="right mono muted" style="width:110px">'+sp(lineCost)+'</td></tr>';
+         (canFinance()?'<td class="right mono muted" style="width:110px">'+costText(lineCost)+'</td>':'')+'</tr>';
        }).join('')+
       '</tbody></table>'+
       '<div class="tiny muted" style="margin-top:6px;font-style:italic">Simulé sur le stock actuel : un rachat ou une vente entre-temps peut changer ce tableau.</div>'+
@@ -1367,7 +1401,7 @@ async function cancelAtelier(id){
 }
 function prepAchatFromAtelier(id){
   const o=DB.atelier.find(x=>x.id===id);if(!o)return;
-  const rows=needs(o.pid,Math.max(0,o.qty-(o.produced||0))).filter(r=>r.miss>0);
+  const rows=needs(o.pid,Math.max(0,o.qty-(o.produced||0)),o.variantId).filter(r=>r.miss>0);
   if(!rows.length)return toast('Aucun ingrédient manquant');
   editPurch();
   setTimeout(()=>{
@@ -2070,7 +2104,7 @@ function scheduleMidnightRefresh(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&page==='stats'&&statsMode.type!=='custom'&&statsDay&&dateInput(Date.now())!==statsDay)vStats();});
 async function vStats(){
   if(!canStats())return noWrite();
-  const request=++statsRequest;statsDay=dateInput(Date.now());
+  const request=++statsRequest,gen=sessionKey();statsDay=dateInput(Date.now());
   document.getElementById('topAct').innerHTML='';
   const p=periodDates(),m=statsMode;
   const pb=(label,active,call)=>'<button class="'+(active?'b-or':'')+'" onclick="'+call+'">'+label+'</button>';
@@ -2083,7 +2117,7 @@ async function vStats(){
     '<div class="small muted" style="margin:6px 2px 10px">'+esc(periodLabel())+'</div><div id="statsResult" class="pad">Chargement...</div>';
   try{
     const data=await rpc('fn_officine_stats',periodBounds());
-    if(request!==statsRequest||page!=='stats')return;
+    if(request!==statsRequest||page!=='stats'||gen!==sessionKey())return;
     const card=(label,value)=>'<div class="kpi"><div class="k">'+label+'</div><div class="v">'+fmt(value)+'</div></div>';
     const rank=(name,rows)=>'<div class="pan"><div class="ph">'+name+'</div><table><tbody>'+(rows||[]).map(r=>'<tr><td>'+esc(r.name)+'</td><td class="right">'+fmt(r.qty)+'</td></tr>').join('')+'</tbody></table></div>';
     const series=(data.series||[]).map(r=>({...r,cum:num(r.cum)}));
@@ -2092,27 +2126,27 @@ async function vStats(){
     if(num(ex.consultations))parts.push(num(ex.consultations)+' consultation(s) et leur facture liée');
     if(num(ex.purchases))parts.push(num(ex.purchases)+' achat(s)');
     if(num(ex.expenses))parts.push(num(ex.expenses)+' charge(s) et leur série');
-    let notes='';
+    let notes='';if(data.restricted)notes+='<div class="fiche" style="border-color:var(--jaune)"><b>Accès Visiteur</b> : statistiques des 7 derniers jours glissants, aujourd\'hui compris. Trésorerie globale et salaires non affichés ; résultats calculés hors salaires.</div>';
     if(parts.length)notes+='<div class="fiche" style="border-color:var(--jaune)"><b>Exclusions appliquées</b> aux indicateurs et aux courbes : '+esc(parts.join(', '))+'. Ces opérations de test restent dans la facturation, le stock et la trésorerie réelle. Elles sont gérées par les administrateurs dans Paramètres.</div>';
     if(data.reference_date)notes+='<div class="fiche" style="border-color:var(--jaune)"><b>Référence des courbes</b> : cumul recommencé au '+frDate(data.reference_date)+'. La courbe affichée commence au '+frDate(data.series_from)+'. Les indicateurs de la période ne sont pas modifiés.</div>';
     document.getElementById('statsResult').innerHTML=notes+'<div class="g g4">'+
-      card('Ventes facturées (avant troc)',data.invoiced)+card('Contreparties de troc',data.barter)+card('Encaissements monétaires',data.receipts)+card('Achats',data.purchases)+card('Taxes payées',data.taxes)+card('Loyers payés',data.rent)+card('Autres charges payées',data.other)+card('Résultat de trésorerie',data.net)+card('Trésorerie actuelle (solde réel)',data.treasury)+card('Base fiscale indicative',data.tax_base)+card('Coût de revient vendu',data.cost_of_sales)+card('Marge sur ventes',data.margin)+card('Bénéfice après charges',data.profit)+card('Factures',data.invoice_count)+card('Consultations',data.consultations)+
+      card('Ventes facturées (avant troc)',data.invoiced)+card('Contreparties de troc',data.barter)+card('Encaissements monétaires',data.receipts)+card('Achats',data.purchases)+card('Taxes payées',data.taxes)+card('Loyers payés',data.rent)+card('Autres charges payées',data.other)+(data.salaries!=null?card('Salaires versés',data.salaries):'')+card('Résultat de trésorerie',data.net)+(data.restricted?'':card('Trésorerie actuelle (solde réel)',data.treasury))+card('Base fiscale indicative',data.tax_base)+card('Coût de revient vendu',data.cost_of_sales)+card('Marge sur ventes',data.margin)+card('Bénéfice après charges',data.profit)+card('Factures',data.invoice_count)+card('Consultations',data.consultations)+
       '</div><p class="small muted" style="margin:12px 0">Valeurs réelles uniquement, paiements et achats, jamais les valeurs théoriques du stock ou des tarifs. Encaissements selon la date des paiements ; achats selon la date de leur enregistrement et charges selon leur date de paiement. Le troc est distinct des septims encaissés. Base fiscale indicative = encaissements moins achats et charges marquées déductibles, hors taxes et loyer. Aucun taux d\'impôt n\'est présumé. Coûts et marge : Ø si des coûts historiques manquent. Bénéfice = valeur des ventes moins coûts connus et charges payées de la période, hors coûts non enregistrés. Le troc reçu constitue un bien, pas un encaissement. La trésorerie actuelle est le solde réel : elle ne tient compte ni des exclusions ni de la référence des courbes.</p>'+renderFinanceSVG(series)+'<div class="g g3">'+rank('Articles vendus',data.sold)+rank('Produits fabriqués',data.produced)+rank('Ingrédients consommés',data.consumed)+'</div>';
   }catch(e){if(request===statsRequest&&page==='stats')document.getElementById('statsResult').textContent='Statistiques indisponibles : '+(e.message||e);}
 }
 let expensesCache=[],remindersCache=[];
-async function vCharges(){
+async function vCharges(){const g=sessionKey();
   if(statsOnly())return go('stats');
   document.getElementById('topAct').innerHTML=canWrite()?'<button class="b-or" onclick="editExpense()">+ Charge</button><button onclick="editReminder()">+ Rappel</button>':'';
   document.getElementById('view').innerHTML='<div class="pad">Chargement...</div>';
   try{
-    await rpc('fn_officine_refresh_expenses',{});DB.expensePayments=await q('officine_expense_payments');
-    [expensesCache,remindersCache]=await Promise.all([q('officine_expenses'),q('officine_reminders')]);
+    await rpc('fn_officine_refresh_expenses',{});const ep=await q('officine_expense_payments');if(g!==sessionKey())return;DB.expensePayments=ep;
+    const [exs,rms]=await Promise.all([q('officine_expenses'),q('officine_reminders')]);if(g!==sessionKey())return;expensesCache=exs;remindersCache=rms;
     if(page!=='charges')return;
     const rows=expensesCache.sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at))).map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(x.kind)+'</td><td>'+fmt(x.amount)+'</td><td>'+dOnly(x.due_at)+'</td><td>'+(x.paid_at?'Payée le '+dOnly(x.paid_at):'Reste '+fmt(expenseRemaining(x))+' / '+fmt(x.amount))+'</td><td>'+((x.kind==='loyer'||x.kind==='taxe')?'Non':x.deductible?'Oui':'Non')+'</td><td>'+(canWrite()?'<button onclick="editExpense(\''+x.id+'\')">Modifier</button><button onclick="payExpense(\''+x.id+'\')">Régler</button>':'')+'</td></tr>').join('');
     const reminders=remindersCache.sort((a,b)=>String(a.due_at).localeCompare(String(b.due_at))).map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+dOnly(x.due_at)+'</td><td>'+esc(x.kind)+'</td><td>'+(x.done?'Terminé':new Date(x.due_at)<=new Date()?'Échu':'À venir')+'</td><td>'+(canWrite()?'<button onclick="editReminder(\''+x.id+'\')">Modifier</button>':'')+'</td></tr>').join('');
     document.getElementById('view').innerHTML='<div class="pan"><div class="ph">Charges</div><table><thead><tr><th>Libellé</th><th>Type</th><th>Septims</th><th>Échéance</th><th>Paiement</th><th>Déductible</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="pan" style="margin-top:16px"><div class="ph">Rappels commandes et impôts</div><table><thead><tr><th>Libellé</th><th>Échéance</th><th>Type</th><th>État</th><th></th></tr></thead><tbody>'+reminders+'</tbody></table></div><p class="small muted">Les échéances impayées restent visibles. Les notifications Discord nécessitent un webhook activé dans les paramètres.</p>';
-  }catch(e){document.getElementById('view').textContent='Chargement impossible : '+e.message;}
+  }catch(e){if(g===sessionKey()&&page==='charges')document.getElementById('view').textContent='Chargement impossible : '+e.message;}
 }
 function editExpense(id){
   if(!canWrite())return noWrite();const x=expensesCache.find(x=>x.id===id)||{};
@@ -2159,7 +2193,7 @@ async function saveRecipeProduct(){
 
 function webhookSettingsHTML(){return `<div class="pan pad" style="margin-top:12px"><b>Notifications Discord</b><p class="small muted">Enregistre les mouvements de stock avec leur motif et les rappels arrivés à échéance. Aucun dossier médical n'est envoyé. L'adresse reste stockée côté serveur.</p><label>Webhook Discord (vide pour conserver l'adresse)</label><input type="password" id="discordWebhook" autocomplete="new-password"><label class="chk"><input type="checkbox" id="discordEnabled">Activer les notifications (cocher pour activer, décocher pour désactiver)</label><label class="chk"><input type="checkbox" id="discordOverdue">Inclure volontairement les échéances déjà dépassées</label><button onclick="saveWebhook()">Enregistrer la configuration</button><button onclick="showNotificationStatus()">État des envois</button><div id="notificationStatus" class="small muted"></div></div>`;}
 async function saveWebhook(){if(!isAdmin())return noWrite();try{await rpc('fn_officine_webhook_v3',{p_url:val('discordWebhook').trim()||null,p_enabled:chk('discordEnabled'),p_include_overdue:chk('discordOverdue')});document.getElementById('discordWebhook').value='';toast('Configuration enregistrée');showNotificationStatus();}catch(e){dbErr(e);}}
-async function showNotificationStatus(){if(!isAdmin())return;try{const r=await rpc('fn_officine_notification_status',{});document.getElementById('discordEnabled').checked=!!r.enabled;document.getElementById('notificationStatus').textContent=(r.enabled?'Actif':'Désactivé')+' - '+num(r.pending)+' en attente, '+num(r.failed)+' en échec, '+num(r.sent)+' confirmés.';}catch(e){dbErr(e);}}
+async function showNotificationStatus(){if(!isAdmin())return;try{const g=sessionKey(),r=await rpc('fn_officine_notification_status',{});if(g!==sessionKey()||!isAdmin())return;document.getElementById('discordEnabled').checked=!!r.enabled;document.getElementById('notificationStatus').textContent=(r.enabled?'Actif':'Désactivé')+' - '+num(r.pending)+' en attente, '+num(r.failed)+' en échec, '+num(r.sent)+' confirmés.';}catch(e){dbErr(e);}}
 
 /* 18. Paramètres */
 function vSettings(){
@@ -2198,18 +2232,18 @@ function vSettings(){
   setContent('view',h);
   if(isAdmin()){loadMembersPanel();showNotificationStatus();loadStatsSettings();}
 }
-async function loadMembersPanel(){
+async function loadMembersPanel(){const g=sessionKey();
   try{
     const {data,error}=await SB.from('profiles').select('user_id,discord_id,nom_affiche,avatar_url,role,actif,stats_only').order('nom_affiche');
     if(error)throw error;
-    ALL_PROFILES=data||[];
+    if(g!==sessionKey()||!isAdmin())return;ALL_PROFILES=data||[];
     renderMembersPanel();
   }catch(e){
     const box=document.getElementById('membersBox');
     if(box)box.innerHTML='<div class="empty">Erreur de chargement : '+esc(e.message||String(e))+'</div>';
   }
 }
-function renderMembersPanel(){
+function renderMembersPanel(){if(!isAdmin())return;
   const box=document.getElementById('membersBox');if(!box)return;
   if(!ALL_PROFILES||!ALL_PROFILES.length){box.innerHTML='<div class="empty">Aucun profil trouvé.</div>';return;}
   box.innerHTML='<table style="min-width:660px"><thead><tr><th></th><th>Nom</th><th>Discord ID</th><th>Rôle</th><th>Actif</th><th class="right">Action</th></tr></thead><tbody>'+
@@ -2237,7 +2271,7 @@ const KIND_LABEL={invoice:'Facture',purchase:'Achat',expense:'Charge',consultati
 let STATS_SETTINGS=null,exKind='invoice';
 async function loadStatsSettings(){
   if(!isAdmin())return;
-  try{STATS_SETTINGS=await Repo.statsSettings();renderStatsAdmin();}
+  const g=sessionKey();try{const r=await Repo.statsSettings();if(g!==sessionKey()||!isAdmin())return;STATS_SETTINGS=r;renderStatsAdmin();}
   catch(e){const b=document.getElementById('statsAdminBox');if(b)b.innerHTML='<div class="empty">Chargement impossible : '+esc(e.message||String(e))+'</div>';}
 }
 function exOptions(kind){
@@ -2337,7 +2371,7 @@ window.addEventListener('error',e=>{if(!document.body.classList.contains('auth-l
 /* 19. Démarrage */
 (async function(){
   try{
-  await initializeSupabase();
+  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));await initializeSupabase();
   const allowed=await authBoot();
   if(!allowed)return;
   const st=document.getElementById('saveSt');if(st)st.textContent='chargement…';
@@ -2350,5 +2384,15 @@ window.addEventListener('error',e=>{if(!document.body.classList.contains('auth-l
 })();
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();closeD();}});
 </script>
+<script defer src="js/00-core.js?v=20261223"></script>
+<script defer src="js/10-tooltips.js?v=20261223"></script>
+<script defer src="js/20-pickers.js?v=20261223"></script>
+<script defer src="js/30-recipes.js?v=20261223b"></script>
+<script defer src="js/35-costs.js?v=20261223"></script>
+<script defer src="js/40-salaries.js?v=20261223"></script>
+<script defer src="js/45-tarifs.js?v=20261223"></script>
+<script defer src="js/50-visitor.js?v=20261223"></script>
+<script defer src="js/60-chart.js?v=20261223"></script>
+<script defer src="js/70-catalog.js?v=20261223"></script>
 </body>
 </html>
