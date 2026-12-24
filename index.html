@@ -156,6 +156,526 @@ body.auth-lock nav,body.auth-lock main{visibility:hidden}
 .auth-user img{width:24px;height:24px;border-radius:50%;object-fit:cover;border:1px solid var(--line2)}
 .auth-role{color:var(--or2);font-size:10px}
 </style>
+<style id="officine-appearance">
+/* Officine : trois palettes, une mise en page. Le thème ne change que des variables CSS. */
+@media screen {
+  :root {
+    color-scheme: dark;
+    --bg: #111923;
+    --pan: #1b2837;
+    --pan2: #25374a;
+    --line: #33485e;
+    --line2: #52697d;
+    --tx: #f3eddf;
+    --tx2: #bfc9d5;
+    --or: #d7b87d;
+    --or2: #f3d9a1;
+    --vert: #a4d5af;
+    --viol: #d3b9ec;
+    --bleu: #a7cbe9;
+    --rouge: #f5a296;
+    --jaune: #e8c278;
+    --gris: #a7b6c7;
+    --cyan: #94d9cf;
+    --ink: #17202b;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+    --shadow: 0 5px 20px rgba(0,0,0,.13);
+    --theme-tone-01: #21334a;
+    --theme-tone-02: #23364b;
+    --theme-tone-03: #19293b;
+    --theme-tone-04: #152132;
+    --theme-tone-05: #3e536b;
+    --theme-tone-06: rgba(0,0,0,.10);
+    --theme-tone-07: #40566d;
+    --theme-tone-08: #31485e;
+    --theme-tone-09: #25394d;
+    --theme-tone-10: #2a3d50;
+    --theme-tone-11: #1a283a;
+    --theme-tone-12: #394f66;
+    --theme-tone-13: #253a50;
+    --theme-tone-14: #2b4056;
+    --theme-tone-15: #526a82;
+    --theme-tone-16: #344e68;
+    --theme-tone-17: #264333;
+    --theme-tone-18: #507b59;
+    --theme-tone-19: #345640;
+    --theme-tone-20: #492e2a;
+    --theme-tone-21: #88564d;
+    --theme-tone-22: #5b3731;
+    --theme-tone-23: #101d2c;
+    --theme-tone-24: #425972;
+    --theme-tone-25: #1a2a3b;
+    --theme-tone-26: #2a4057;
+    --theme-tone-27: rgba(215,230,212,.018);
+    --theme-tone-28: #2c4257;
+    --theme-tone-29: #263e2e;
+    --theme-tone-30: #4c7156;
+    --theme-tone-31: #352b43;
+    --theme-tone-32: #705b91;
+    --theme-tone-33: #203c39;
+    --theme-tone-34: #45796f;
+    --theme-tone-35: #3d3420;
+    --theme-tone-36: #7f693d;
+    --theme-tone-37: #243948;
+    --theme-tone-38: #506d8a;
+    --theme-tone-39: #462d2a;
+    --theme-tone-40: #8e534a;
+    --theme-tone-41: #4d637a;
+    --theme-tone-42: #3e2a26;
+    --theme-tone-43: #393322;
+    --theme-tone-44: #25374c;
+    --theme-tone-45: #2f465c;
+    --theme-tone-46: #aa915e;
+    --theme-tone-47: #a58a56;
+    --theme-tone-48: #3b3e39;
+    --theme-tone-49: #263648;
+    --theme-tone-50: #293b4e;
+    --theme-tone-51: #293f59;
+    --theme-tone-52: #142334;
+    --theme-tone-53: #21354a;
+    --theme-tone-54: #546f8a;
+  }
+  :root[data-officine-theme="sapin"] {
+    color-scheme: dark;
+    --bg: #101916;
+    --pan: #192620;
+    --pan2: #22332a;
+    --line: #34483e;
+    --line2: #50665a;
+    --tx: #f0eadc;
+    --tx2: #bdc9bc;
+    --or: #c9ab72;
+    --or2: #edd39b;
+    --vert: #a4d5af;
+    --viol: #d3b9ec;
+    --bleu: #a7cbe9;
+    --rouge: #f5a296;
+    --jaune: #e8c278;
+    --gris: #a2b1a6;
+    --cyan: #94d9cf;
+    --ink: #172019;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+    --shadow: 0 5px 20px rgba(0,0,0,.13);
+    --theme-tone-01: #1d2c24;
+    --theme-tone-02: #203128;
+    --theme-tone-03: #17251e;
+    --theme-tone-04: #14211b;
+    --theme-tone-05: #3c5044;
+    --theme-tone-06: rgba(0,0,0,.10);
+    --theme-tone-07: #3e5146;
+    --theme-tone-08: #324339;
+    --theme-tone-09: #26372d;
+    --theme-tone-10: #293a31;
+    --theme-tone-11: #192720;
+    --theme-tone-12: #394d40;
+    --theme-tone-13: #24352b;
+    --theme-tone-14: #26382e;
+    --theme-tone-15: #51685b;
+    --theme-tone-16: #344a3c;
+    --theme-tone-17: #264333;
+    --theme-tone-18: #507b59;
+    --theme-tone-19: #345640;
+    --theme-tone-20: #492e2a;
+    --theme-tone-21: #88564d;
+    --theme-tone-22: #5b3731;
+    --theme-tone-23: #121e18;
+    --theme-tone-24: #40574a;
+    --theme-tone-25: #18251e;
+    --theme-tone-26: #2b3c32;
+    --theme-tone-27: rgba(215,230,212,.018);
+    --theme-tone-28: #2a3c30;
+    --theme-tone-29: #263e2e;
+    --theme-tone-30: #4c7156;
+    --theme-tone-31: #352b43;
+    --theme-tone-32: #705b91;
+    --theme-tone-33: #203c39;
+    --theme-tone-34: #45796f;
+    --theme-tone-35: #3d3420;
+    --theme-tone-36: #7f693d;
+    --theme-tone-37: #243948;
+    --theme-tone-38: #506d8a;
+    --theme-tone-39: #462d2a;
+    --theme-tone-40: #8e534a;
+    --theme-tone-41: #4b6154;
+    --theme-tone-42: #3e2a26;
+    --theme-tone-43: #393322;
+    --theme-tone-44: #223329;
+    --theme-tone-45: #2a3d31;
+    --theme-tone-46: #9a8457;
+    --theme-tone-47: #887a4d;
+    --theme-tone-48: #344333;
+    --theme-tone-49: #23342a;
+    --theme-tone-50: #22342a;
+    --theme-tone-51: #2b4033;
+    --theme-tone-52: #14221a;
+    --theme-tone-53: #1d2d24;
+    --theme-tone-54: #596c59;
+  }
+  :root[data-officine-theme="parchemin"] {
+    color-scheme: light;
+    --bg: #e9e1d1;
+    --pan: #faf5e8;
+    --pan2: #eee4d0;
+    --line: #cfc1a6;
+    --line2: #b9a17c;
+    --tx: #342719;
+    --tx2: #5f5545;
+    --or: #936427;
+    --or2: #704b16;
+    --vert: #2d6540;
+    --viol: #704294;
+    --bleu: #2a5b84;
+    --rouge: #9f3b2d;
+    --jaune: #87540e;
+    --gris: #706453;
+    --cyan: #25665f;
+    --ink: #fffaf0;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+    --shadow: 0 5px 20px rgba(72,52,22,.08);
+    --theme-tone-01: #efe6d5;
+    --theme-tone-02: #f0e5cf;
+    --theme-tone-03: #ecdfc8;
+    --theme-tone-04: #e4d7bf;
+    --theme-tone-05: #c4b38f;
+    --theme-tone-06: rgba(72,52,22,.07);
+    --theme-tone-07: #c9b894;
+    --theme-tone-08: #e3cfaa;
+    --theme-tone-09: #ebdab6;
+    --theme-tone-10: #e9dfcb;
+    --theme-tone-11: #f5eddc;
+    --theme-tone-12: #cdbd9f;
+    --theme-tone-13: #efe3cc;
+    --theme-tone-14: #f0e5d0;
+    --theme-tone-15: #ab9471;
+    --theme-tone-16: #e5d2ac;
+    --theme-tone-17: #e0eddc;
+    --theme-tone-18: #80a889;
+    --theme-tone-19: #d4e4cb;
+    --theme-tone-20: #f1dcd3;
+    --theme-tone-21: #bd8073;
+    --theme-tone-22: #eec7b7;
+    --theme-tone-23: #fff9ec;
+    --theme-tone-24: #bbab8d;
+    --theme-tone-25: #eee4d1;
+    --theme-tone-26: #e2d7bd;
+    --theme-tone-27: rgba(130,100,55,.035);
+    --theme-tone-28: #eadcc0;
+    --theme-tone-29: #e1eddb;
+    --theme-tone-30: #91b298;
+    --theme-tone-31: #e9dff0;
+    --theme-tone-32: #ac96c0;
+    --theme-tone-33: #e0eeea;
+    --theme-tone-34: #9cbeb4;
+    --theme-tone-35: #f3e7c7;
+    --theme-tone-36: #c4a774;
+    --theme-tone-37: #e1e9f1;
+    --theme-tone-38: #95b0c7;
+    --theme-tone-39: #f6dfd6;
+    --theme-tone-40: #c68f83;
+    --theme-tone-41: #b5a68b;
+    --theme-tone-42: #f1d8cc;
+    --theme-tone-43: #f5e8c7;
+    --theme-tone-44: #fff9eb;
+    --theme-tone-45: #f1e4c9;
+    --theme-tone-46: #9e783c;
+    --theme-tone-47: #a3814f;
+    --theme-tone-48: #efe0b9;
+    --theme-tone-49: #f4e8cc;
+    --theme-tone-50: #f0e6cf;
+    --theme-tone-51: #f0e6d3;
+    --theme-tone-52: #f5e9d4;
+    --theme-tone-53: #fff9ed;
+    --theme-tone-54: #b39c73;
+  }
+  body {
+    font: 14px/1.5 var(--sans);
+    background: radial-gradient(ellipse at 68% 0%, var(--theme-tone-01) 0, var(--bg) 62%);
+  }
+  ::selection { background: var(--or); color: var(--ink); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { border: 2px solid var(--bg); background: var(--line2); }
+  nav {
+    width: 216px;
+    background: linear-gradient(160deg,var(--theme-tone-02) 0%,var(--theme-tone-03) 42%,var(--theme-tone-04) 100%);
+    border-color: var(--theme-tone-05);
+    box-shadow: 6px 0 22px var(--theme-tone-06);
+  }
+  nav h1 {
+    font: 700 21px/1.2 var(--serif);
+    letter-spacing: 1.4px;
+    padding: 25px 20px 5px;
+    color: var(--or2);
+  }
+  nav .sub {
+    font: 12px/1.5 var(--serif);
+    font-style: italic;
+    padding: 0 20px 20px;
+    color: var(--tx2);
+    border-color: var(--theme-tone-07);
+  }
+  nav .nx { padding: 15px 9px; }
+  nav a {
+    min-height: 44px;
+    padding: 10px 11px;
+    margin: 3px 0;
+    border-radius: 6px;
+    border-left: 3px solid transparent;
+    font-size: 13.5px;
+    font-weight: 500;
+    gap: 10px;
+  }
+  nav h1, nav a i, .ph { font-variant-emoji: text; }
+  nav a i {
+    width: 20px; height: 18px; color: var(--or);
+    font-size: 0; display: inline-flex; align-items:center; justify-content:center;
+  }
+  nav a i::before {
+    font: 16px/1 "Segoe UI Symbol", "DejaVu Sans", Georgia, serif;
+  }
+  nav a[data-sec="dash"] i::before { content: "▦"; }
+  nav a[data-sec="med"] i::before { content: "✚"; }
+  nav a[data-sec="cpt"] i::before { content: "▤"; }
+  nav a[data-sec="alc"] i::before { content: "⚗︎"; }
+  nav a[data-sec="fin"] i::before { content: "↗"; }
+  nav a[data-sec="adm"] i::before { content: "⚙︎"; }
+  nav a:not([data-sec]) i { font-size: 15px; }
+  nav a.on {
+    background: linear-gradient(90deg, var(--theme-tone-08), var(--theme-tone-09));
+    color: var(--or2);
+    border-left-color: var(--or);
+    font-weight: 600;
+  }
+  nav a:hover { background-color: var(--theme-tone-10); }
+  nav a b, main #subnav .sn b {
+    color: var(--ink); min-width: 20px; text-align:center;
+    font-size: 11px; padding: 0 6px; border-radius: 999px;
+  }
+  .navfoot { padding: 12px 15px; font-size: 11px; }
+  main { min-width: 0; }
+  .top {
+    min-height: 62px; height: auto; padding: 12px 22px;
+    gap: 12px; background: var(--theme-tone-11);
+    border-bottom-color: var(--theme-tone-12); flex-wrap: wrap;
+  }
+  .top h2 { font: 600 25px/1.2 var(--serif); color: var(--tx); letter-spacing: .15px; }
+  .top #topAct { gap: 7px; }
+  .auth-user { font-size: 12px; gap: 9px; }
+  .auth-user img { width: 30px; height: 30px; }
+  .auth-role { font-size: 11px; }
+  main #subnav {
+    padding: 0 20px; gap: 5px; background: var(--theme-tone-11);
+  }
+  main #subnav .sn {
+    padding: 11px 16px 10px; font-size: 13px;
+    border-bottom-width: 3px; font-weight: 600;
+  }
+  .wrap { padding: 20px 22px 26px; }
+  .g, .gs { gap: 14px; }
+  .g > *, .gs > * { min-width: 0; }
+  .pan {
+    border-radius: 9px; border-color: var(--line);
+    background: var(--pan); box-shadow: var(--shadow);
+  }
+  .pad { padding: 14px; }
+  .ph {
+    font: 600 16px/1.35 var(--serif);
+    letter-spacing: .1px;
+    min-height: 43px; padding: 10px 14px; color: var(--tx);
+    background: linear-gradient(100deg,var(--theme-tone-13),var(--pan));
+    border-radius: 8px 8px 0 0;
+  }
+  .ph button { font-family: var(--sans); font-weight: 600; }
+  .row { gap: 9px; }
+  .small { font-size: 12px; }
+  .tiny { font-size: 11px; }
+  button,.btn {
+    border-radius: 6px; padding: 7px 12px;
+    font: 500 12.5px/1.35 var(--sans);
+    background: var(--theme-tone-14);
+    border-color: var(--theme-tone-15);
+  }
+  button:hover,.btn:hover { background: var(--theme-tone-16); border-color: var(--or); }
+  .b-or { background: var(--or); color: var(--ink); border-color: var(--or); font-weight: 700; }
+  .b-or:hover { background: var(--or2); border-color: var(--or2); }
+  .b-v { color: var(--vert); background: var(--theme-tone-17); border-color: var(--theme-tone-18); }
+  .b-v:hover { background: var(--theme-tone-19); border-color: var(--vert); }
+  .b-r { color: var(--rouge); background: var(--theme-tone-20); border-color: var(--theme-tone-21); }
+  .b-r:hover { background: var(--theme-tone-22); border-color: var(--rouge); }
+  .b-s { padding: 4px 8px; font-size: 11.5px; }
+  .b-i { padding: 5px 8px; font-size: 13px; line-height: 1; }
+  :is(button,.btn,a,input,select,textarea):focus-visible {
+    outline: 2px solid var(--or2); outline-offset: 2px;
+  }
+  input,select,textarea {
+    background: var(--theme-tone-23);
+    color: var(--tx); border-color: var(--theme-tone-24); border-radius: 6px;
+    font: 13px/1.4 var(--sans); padding: 8px 10px;
+  }
+  input::placeholder, textarea::placeholder { color: var(--gris); opacity: 1; }
+  input[readonly],textarea[readonly] { background: var(--theme-tone-25); color: var(--tx2); }
+  input:focus,select:focus,textarea:focus { border-color: var(--or); }
+  label { color: var(--tx2); font-size: 11px; }
+  .chk { font-size: 12px; }
+  .f { margin-bottom: 11px; }
+  table { font-size: 13px; }
+  th { padding: 9px 10px; font-size: 10.5px; letter-spacing: .65px; background: var(--theme-tone-02); }
+  td { padding: 7px 10px; border-bottom-color: var(--theme-tone-26); }
+  tbody tr:nth-child(even):not([style*="background"]) { background-color: var(--theme-tone-27); }
+  tbody tr:hover:not([style*="background"]) { background: var(--theme-tone-28); }
+  tbody tr:last-child td { border-bottom-color: transparent; }
+  .empty { color: var(--gris); padding: 30px; font-size: 13px; }
+  .tag { padding: 2px 8px; font-size: 11px; line-height: 1.45; border-radius: 999px; }
+  .t-ing,.t-ok { color: var(--vert); background:var(--theme-tone-29); border-color:var(--theme-tone-30); }
+  .t-pot { color: var(--viol); background:var(--theme-tone-31); border-color:var(--theme-tone-32); }
+  .t-breuv { color: var(--cyan); background:var(--theme-tone-33); border-color:var(--theme-tone-34); }
+  .t-nour,.t-w { color: var(--jaune); background:var(--theme-tone-35); border-color:var(--theme-tone-36); }
+  .t-comp,.t-b { color: var(--bleu); background:var(--theme-tone-37); border-color:var(--theme-tone-38); }
+  .t-mat,.t-d { color: var(--rouge); background:var(--theme-tone-39); border-color:var(--theme-tone-40); }
+  .t-autre,.t-n { color: var(--tx2); background:var(--theme-tone-10); border-color:var(--theme-tone-41); }
+  /* Mêmes états à facturer / sans acompte, avec teintes accordées au thème. */
+  #view tr[style*="background:#291610"] { background:var(--theme-tone-42) !important; }
+  #view tr[style*="background:#241d0d"] { background:var(--theme-tone-43) !important; }
+  #view tr[style*="background:#291610"] td:first-child { box-shadow: inset 3px 0 var(--rouge); }
+  #view tr[style*="background:#241d0d"] td:first-child { box-shadow: inset 3px 0 var(--jaune); }
+  .kpi {
+    border-radius: 9px; padding: 13px 15px;
+    background: linear-gradient(148deg,var(--theme-tone-44) 0%,var(--pan) 85%);
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .kpi .k { font-size: 10.5px; letter-spacing: .6px; color: var(--tx2); }
+  .kpi .v { font-size: clamp(19px,1.55vw,27px); line-height: 1.25; margin-top: 6px; color: var(--tx); font-weight: 650; overflow-wrap: anywhere; }
+  .kpi .d { font-size: 11.5px; color: var(--gris); margin-top: 3px; }
+  .kpi.clk:hover { border-color: var(--or); background: var(--theme-tone-45); }
+  /* Les quatre indicateurs financiers forment une rangée; le reste suit. */
+  body:has(#nav a[data-sec="dash"].on) #view > .g.g4:first-child:has(> .kpi:nth-child(10)) {
+    grid-template-columns: repeat(12,minmax(0,1fr)); gap: 12px;
+  }
+  body:has(#nav a[data-sec="dash"].on) #view > .g.g4:first-child:has(> .kpi:nth-child(10)) > .kpi { grid-column: span 2; }
+  body:has(#nav a[data-sec="dash"].on) #view > .g.g4:first-child:has(> .kpi:nth-child(10)) > .kpi:nth-child(-n+4) {
+    grid-column: span 3; border-top: 2px solid var(--theme-tone-46);
+  }
+  body:has(#nav a[data-sec="dash"].on) #view > .g.g4:first-child:has(> .kpi:nth-child(10)) > .kpi:nth-child(4) {
+    border-color: var(--theme-tone-47); background: linear-gradient(145deg,var(--theme-tone-48),var(--theme-tone-49)); 
+  }
+  body:has(#nav a[data-sec="dash"].on) #view > .g.g4:first-child:has(> .kpi:nth-child(10)) > .kpi:nth-child(4) .v { color: var(--or2); }
+  .kpi .v, .mono { font-variant-numeric: tabular-nums; }
+  .ov { background: rgba(6,12,8,.72); }
+  .md,.dr { border-color: var(--line2); box-shadow: 0 20px 75px rgba(0,0,0,.48); }
+  .md { border-radius: 12px; }
+  .md .dh,.dr .dh { padding: 14px 18px; background:var(--theme-tone-13); }
+  .md .dh h3,.dr .dh h3 { font:600 19px/1.3 var(--serif); color:var(--or2); }
+  .md .db,.dr .db { padding: 17px; }
+  .md .df,.dr .df { padding: 12px 16px; }
+  .fiche { background: var(--theme-tone-50); border-radius: 7px; }
+  .bar { background: var(--theme-tone-26); }
+  .toast { box-shadow: 0 6px 24px #0005; }
+  .auth-gate { background: radial-gradient(ellipse at 50% 32%,var(--theme-tone-51),var(--bg) 64%); }
+  .auth-card { border-radius: 12px; padding: 30px; border-top: 2px solid var(--or); }
+  .auth-card h1 { font: 600 26px/1.25 var(--serif); }
+  .auth-logo { color: var(--or2); }
+  .auth-status.wait { color: var(--jaune); }
+  .auth-status.err { color: var(--rouge); }
+  #view [style*="background:#100c08"], #mdB [style*="background:#100c08"], #drB [style*="background:#100c08"] {
+    background: var(--theme-tone-52) !important;
+  }
+  body:has(#nav a[data-sec="dash"].on) #view .pan td { padding-top: 5px; padding-bottom: 5px; }
+  body:has(#nav a[data-sec="dash"].on) #view .pan td.tiny[style*="width:104px"] { width: 140px !important; white-space: nowrap; }
+  body #otip { background: var(--theme-tone-53); border-color: var(--theme-tone-54); border-top-color: var(--or); border-radius: 9px; box-shadow:0 12px 30px #0007; }
+  body #view .ofc { border-radius: 9px; background: var(--pan); box-shadow: var(--shadow); }
+  @media (max-width: 1280px) {
+    nav { width: 192px; }
+    nav h1 { padding-left: 15px; font-size: 19px; }
+    nav .sub { padding-left: 15px; }
+    .wrap { padding: 16px; }
+    .top { padding: 12px 16px; }
+    body:has(#nav a[data-sec="dash"].on) #view > .g.g4:first-child:has(> .kpi:nth-child(10)) > .kpi:nth-child(n+5) { grid-column: span 4; }
+  }
+  @media (max-width: 900px) {
+    nav { width: 164px; }
+    nav h1 { font-size: 16px; padding-left: 12px; }
+    nav .sub { padding-left: 12px; }
+    nav .nx { padding: 10px 5px; }
+    nav a { padding: 9px 5px; gap: 5px; font-size: 12px; }
+    .top h2 { font-size: 22px; }
+    .wrap { padding: 12px; }
+    body:has(#nav a[data-sec="dash"].on) #view > .g.g4:first-child:has(> .kpi:nth-child(10)) > .kpi { grid-column: span 6; }
+    body:has(#nav a[data-sec="dash"].on) #view > .g.g4:first-child:has(> .kpi:nth-child(10)) > .kpi:nth-child(-n+4) { grid-column: span 6; }
+    body:has(#nav a[data-sec="dash"].on) #view > .g.g2 { grid-template-columns: minmax(0,1fr); }
+  }
+
+  /* Ajustements partagés et typographie commune. */
+  .top h2 { font-weight: 600; letter-spacing: .2px; }
+  nav h1 {display:flex;align-items:center;gap:8px;letter-spacing:1.6px}
+  nav h1 .brand-symbol {
+    font-family:"Segoe UI Symbol","DejaVu Sans",Georgia,serif;
+    font-size:22px;color:var(--or2);font-weight:400;
+  }
+  .dr:not(.on) {box-shadow:none}
+  body #opick-pop .r {border-bottom-color:var(--line)}
+  body #opick-pop .r.act,body #opick-pop .r:hover {background:var(--pan);box-shadow:inset 2px 0 var(--or)}
+  /* Les trois boutons conservent leurs couleurs quel que soit le thème actif. */
+  #appearancePicker {
+    display:inline-flex;align-items:center;gap:3px;flex-shrink:0;
+    padding:3px 4px;border:1px solid var(--line);border-radius:999px;
+    background:var(--pan);line-height:1;
+  }
+  #appearancePicker button {
+    display:grid;place-items:center;
+    width:28px;height:28px;padding:0;
+    border:1px solid transparent;border-radius:50%;
+    background:none;cursor:pointer;flex:none;
+  }
+  #appearancePicker button::before {
+    content:"";width:18px;height:18px;border-radius:50%;
+    background:var(--swatch);border:1px solid #bba97e;
+    box-sizing:border-box;
+  }
+  #appearancePicker button[data-theme-choice="sapin"] {--swatch:#284a36}
+  #appearancePicker button[data-theme-choice="imperial"] {--swatch:#293e5b}
+  #appearancePicker button[data-theme-choice="parchemin"] {--swatch:#eadbb8}
+  #appearancePicker button[aria-pressed="true"] {border-color:var(--or2);background:var(--pan2)}
+  #appearancePicker button[aria-pressed="true"]::before {box-shadow:inset 0 0 0 2px var(--swatch),inset 0 0 0 3px #fff9eb}
+  #appearancePicker button:hover {border-color:var(--or);background:var(--pan2)}
+  #appearancePicker button:focus-visible {outline:2px solid var(--or2);outline-offset:2px}
+  @media (pointer:coarse) {
+    #appearancePicker button {width:40px;height:40px}
+  }
+}
+</style>
+<script id="officine-appearance-script">
+(function(){
+  'use strict';
+  const KEY='officine_appearance_v1', ALLOWED=['sapin','imperial','parchemin'];
+  const root=document.documentElement;
+  function normalize(value){return ALLOWED.includes(value)?value:'imperial';}
+  function apply(value,persist){
+    const theme=normalize(value);
+    root.setAttribute('data-officine-theme',theme);
+    document.querySelectorAll('#appearancePicker button[data-theme-choice]').forEach(button=>{
+      button.setAttribute('aria-pressed',String(button.dataset.themeChoice===theme));
+    });
+    if(persist){try{localStorage.setItem(KEY,theme);}catch(e){/* changement valable pour la page actuelle */}}
+  }
+  let saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+  apply(saved,false); // Avant le rendu de body : pas de flash du thème par défaut.
+  document.addEventListener('DOMContentLoaded',()=>{
+    const picker=document.getElementById('appearancePicker');
+    if(!picker)return;
+    apply(root.getAttribute('data-officine-theme'),false);
+    picker.addEventListener('click',event=>{
+      const button=event.target.closest('button[data-theme-choice]');
+      if(button&&picker.contains(button))apply(button.dataset.themeChoice,true);
+    });
+  });
+  window.addEventListener('storage',event=>{
+    if(event.key===KEY)apply(event.newValue,false);
+  });
+})();
+</script>
 </head>
 <body class="auth-lock">
 
@@ -170,14 +690,14 @@ body.auth-lock nav,body.auth-lock main{visibility:hidden}
 </div>
 
 <nav>
-  <h1>⚗ OFFICINE</h1>
+  <h1><span class="brand-symbol" aria-hidden="true">⚗︎</span><span>OFFICINE</span></h1>
   <div class="sub">Médecine &amp; Alchimie</div>
   <div class="nx" id="nav"></div>
   <div class="navfoot"><span id="saveSt">connexion…</span><span id="cartBtn" style="cursor:pointer;color:var(--or2)">🧺 0</span></div>
 </nav>
 
 <main>
-  <div class="top"><h2 id="ttl">Tableau de bord</h2><div class="sp"></div><div id="authBar" class="auth-user"></div><div id="topAct" class="row"></div></div>
+  <div class="top"><h2 id="ttl">Tableau de bord</h2><div class="sp"></div><div id="authBar" class="auth-user"></div><div id="appearancePicker" role="group" aria-label="Apparence de l'Officine"><button type="button" aria-label="Thème Alchimiste (vert sapin)" title="Alchimiste · Vert sapin" data-theme-choice="sapin" aria-pressed="false"></button><button type="button" aria-label="Thème Impérial (bleu nuit)" title="Impérial · Bleu nuit" data-theme-choice="imperial" aria-pressed="true"></button><button type="button" aria-label="Thème Parchemin (ivoire)" title="Parchemin · Ivoire" data-theme-choice="parchemin" aria-pressed="false"></button></div><div id="topAct" class="row"></div></div>
   <div class="wrap" id="view"></div>
 </main>
 
