@@ -1,4 +1,4 @@
-/* js/85-filters.js v1 : « Masquer les commandes livrées » et « Masquer les factures payées ». Aucune requête ni donnée supplémentaire. */
+/* js/85-filters.js v2 : filtres des documents et alerte sur les commandes livrées sans facture définitive. Aucune requête supplémentaire. */
 (function(){
 'use strict';
 if(window.OfficineFilters||!window.Officine)return;
@@ -38,30 +38,41 @@ function vInv(){
 }
 function vOrders(){
   document.getElementById('topAct').innerHTML=canWrite()?'<button class="b-or" onclick="editOrder()">+ Nouvelle commande</button>':'';
+  // La relation orderId est la référence fiable. Une facture annulée ou un brouillon ne clôture pas l'alerte.
+  const billed=new Set(),drafts=new Set();
+  (DB.invoices||[]).forEach(i=>{
+    if(!i.orderId)return;
+    if(['À payer','Partiellement payé','Payé'].includes(i.status))billed.add(i.orderId);
+    else if(i.status==='Brouillon')drafts.add(i.orderId);
+  });
+  const due=o=>o.status==='Livrée'&&!billed.has(o.id);
+  const noDeposit=o=>due(o)&&num(o.deposit)<=0;
   let l=DB.orders.slice().sort((a,b)=>b.ts-a.ts);
   const q=norm(OR.q);
   if(q)l=l.filter(o=>norm(o.num+' '+o.client+' '+o.notes+' '+o.wanted+' '+(o.lines||[]).map(x=>PN(x.pid)).join(' ')).includes(q));
-  if(OR.st)l=l.filter(o=>o.status===OR.st);
-  const hiding=F.hideDelivered&&!OR.st,deliv=l.filter(o=>o.status==='Livrée').length;
-  if(hiding)l=l.filter(o=>o.status!=='Livrée');
+  const pending=l.filter(due).length,urgent=l.filter(noDeposit).length;
+  if(OR.st)l=l.filter(o=>OR.st==='__to_invoice'?due(o):o.status===OR.st);
+  const hiding=F.hideDelivered&&!OR.st,deliv=l.filter(o=>o.status==='Livrée'&&billed.has(o.id)).length;
+  if(hiding)l=l.filter(o=>o.status!=='Livrée'||due(o));
   let h='<div class="pan pad row" style="margin-bottom:10px">'+
    '<input id="oq" placeholder="N°, client, produit, note…" value="'+esc(OR.q)+'" style="flex:1;min-width:170px" oninput="OfficineFilters.ord(\'q\',this.value);preserveSearch(this,vOrders)">'+
-   '<select style="width:170px" onchange="OfficineFilters.ord(\'st\',this.value);vOrders()"><option value="">Tous statuts</option>'+ORDST.map(s=>'<option'+(OR.st===s?' selected':'')+'>'+s+'</option>').join('')+'</select>'+
-   box('Masquer les commandes livrées',F.hideDelivered,!!OR.st,'Ignoré tant qu\'un statut est sélectionné','OfficineFilters.set(\'hideDelivered\',this.checked)')+
+   '<select style="width:190px" onchange="OfficineFilters.ord(\'st\',this.value);vOrders()"><option value="">Tous statuts</option><option value="__to_invoice"'+(OR.st==='__to_invoice'?' selected':'')+'>À facturer ('+pending+')</option>'+ORDST.map(s=>'<option'+(OR.st===s?' selected':'')+'>'+s+'</option>').join('')+'</select>'+
+   box('Masquer les livrées facturées',F.hideDelivered,!!OR.st,'Ignoré tant qu\'un statut est sélectionné','OfficineFilters.set(\'hideDelivered\',this.checked)')+
    '<button class="b-s" onclick="OfficineFilters.resetOrd()">Réinit.</button>'+
-   '<span class="muted small">'+l.length+' commande(s)'+(hiding&&deliv?' · '+deliv+' livrée(s) masquée(s) <a href="#" onclick="OfficineFilters.set(\'hideDelivered\',false);return false" style="color:var(--or2)">afficher</a>':'')+'</span></div>';
+   '<span class="muted small">'+l.length+' commande(s)'+(hiding&&deliv?' · '+deliv+' livrée(s) facturée(s) masquée(s) <a href="#" onclick="OfficineFilters.set(\'hideDelivered\',false);return false" style="color:var(--or2)">afficher</a>':'')+'</span>'+
+   (pending?'<button class="b-s" style="color:var(--jaune);border-color:#6d5518" onclick="OfficineFilters.ord(\'st\',\'__to_invoice\');vOrders()">'+pending+' à facturer'+(urgent?' · '+urgent+' sans acompte':'')+'</button>':'')+'</div>';
   h+='<div class="pan"><table><thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Produits</th><th class="right">Acompte</th><th class="right">Total</th><th>Souhaitée</th><th>Statut</th><th></th></tr></thead><tbody>';
-  h+=l.map(o=>'<tr class="clk" onclick="editOrder(\''+o.id+'\')"><td><b>'+esc(o.num)+'</b></td><td class="small muted">'+dOnly(o.ts)+'</td>'+
+  h+=l.map(o=>'<tr class="clk"'+(due(o)?' style="background:'+(noDeposit(o)?'#291610':'#241d0d')+'"':'')+' onclick="editOrder(\''+o.id+'\')"><td><b>'+esc(o.num)+'</b></td><td class="small muted">'+dOnly(o.ts)+'</td>'+
    '<td>'+esc(o.client||'Ø')+'</td><td class="small muted">'+o.lines.map(x=>esc(PN(x.pid))+'×'+fmt(x.qty)).join(', ')+'</td>'+
    '<td class="right mono">'+fmt(o.deposit)+'</td><td class="right mono"><b>'+fmt(ordTotal(o))+'</b></td>'+
-   '<td class="small muted">'+esc(o.wanted||'Ø')+'</td><td>'+ordStatusTag(o.status)+'</td>'+
-   '<td class="right"><button class="b-i" onclick="event.stopPropagation();ordToInv(\''+o.id+'\')">🧾</button></td></tr>').join('')||'<tr><td colspan="9" class="empty">Aucune commande</td></tr>';
+   '<td class="small muted">'+esc(o.wanted||'Ø')+'</td><td>'+ordStatusTag(o.status)+(due(o)?'<div style="margin-top:4px"><span class="tag t-w">'+(drafts.has(o.id)?'Brouillon à finaliser':'À facturer')+'</span>'+(noDeposit(o)?' <span class="tag t-d">Sans acompte</span>':'')+'</div>':'')+'</td>'+
+   '<td class="right"><button class="b-i" title="'+(due(o)?(drafts.has(o.id)?'Ouvrir la facture en brouillon':'Générer la facture'):'Ouvrir ou générer la facture')+'" onclick="event.stopPropagation();ordToInv(\''+o.id+'\')">🧾</button></td></tr>').join('')||'<tr><td colspan="9" class="empty">Aucune commande</td></tr>';
   h+='</tbody></table></div>';
   setContent('view',h);
 }
 function set(k,v){F[k]=!!v;persist();if(page==='orders')vOrders();else if(page==='inv')vInv();}
 window.vInv=vInv;window.vOrders=vOrders;
-window.OfficineFilters={version:1,set,ord:(k,v)=>{OR[k]=v;},state:F,
+window.OfficineFilters={version:2,set,ord:(k,v)=>{OR[k]=v;},state:F,
  resetInv:()=>{invF={q:'',st:'',from:'',to:''};F.hidePaid=false;persist();vInv();},
  resetOrd:()=>{OR.q='';OR.st='';F.hideDelivered=false;persist();vOrders();}};
 })();
