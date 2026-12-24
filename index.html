@@ -2131,7 +2131,7 @@ async function vStats(){
     if(data.reference_date)notes+='<div class="fiche" style="border-color:var(--jaune)"><b>Référence des courbes</b> : cumul recommencé au '+frDate(data.reference_date)+'. La courbe affichée commence au '+frDate(data.series_from)+'. Les indicateurs de la période ne sont pas modifiés.</div>';
     document.getElementById('statsResult').innerHTML=notes+'<div class="g g4">'+
       card('Ventes facturées (avant troc)',data.invoiced)+card('Contreparties de troc',data.barter)+card('Encaissements monétaires',data.receipts)+card('Achats',data.purchases)+card('Taxes payées',data.taxes)+card('Loyers payés',data.rent)+card('Autres charges payées',data.other)+(data.salaries!=null?card('Salaires versés',data.salaries):'')+card('Résultat de trésorerie',data.net)+(data.restricted?'':card('Trésorerie actuelle (solde réel)',data.treasury))+card('Base fiscale indicative',data.tax_base)+card('Coût de revient vendu',data.cost_of_sales)+card('Marge sur ventes',data.margin)+card('Bénéfice après charges',data.profit)+card('Factures',data.invoice_count)+card('Consultations',data.consultations)+
-      '</div><p class="small muted" style="margin:12px 0">Valeurs réelles uniquement, paiements et achats, jamais les valeurs théoriques du stock ou des tarifs. Encaissements selon la date des paiements ; achats selon la date de leur enregistrement et charges selon leur date de paiement. Le troc est distinct des septims encaissés. Base fiscale indicative = encaissements moins achats et charges marquées déductibles, hors taxes et loyer. Aucun taux d\'impôt n\'est présumé. Coûts et marge : Ø si des coûts historiques manquent. Bénéfice = valeur des ventes moins coûts connus et charges payées de la période, hors coûts non enregistrés. Le troc reçu constitue un bien, pas un encaissement. La trésorerie actuelle est le solde réel : elle ne tient compte ni des exclusions ni de la référence des courbes.</p>'+renderFinanceSVG(series)+'<div class="g g3">'+rank('Articles vendus',data.sold)+rank('Produits fabriqués',data.produced)+rank('Ingrédients consommés',data.consumed)+'</div>';
+      '</div><p class="small muted" style="margin:12px 0">Valeurs réelles uniquement, paiements et achats, jamais les valeurs théoriques du stock ou des tarifs. Encaissements selon la date des paiements ; achats selon leur date effective (à défaut, la date d\'enregistrement) et charges selon leur date de paiement. Le troc est distinct des septims encaissés. Base fiscale indicative = encaissements moins achats et charges marquées déductibles, hors taxes et loyer. Aucun taux d\'impôt n\'est présumé. Coûts et marge : Ø si des coûts historiques manquent. Bénéfice = valeur des ventes moins coûts connus et charges payées de la période, hors coûts non enregistrés. Le troc reçu constitue un bien, pas un encaissement. La trésorerie actuelle est le solde réel : elle ne tient compte ni des exclusions ni de la référence des courbes.</p>'+renderFinanceSVG(series)+'<div class="g g3">'+rank('Articles vendus',data.sold)+rank('Produits fabriqués',data.produced)+rank('Ingrédients consommés',data.consumed)+'</div>';
   }catch(e){if(request===statsRequest&&page==='stats')document.getElementById('statsResult').textContent='Statistiques indisponibles : '+(e.message||e);}
 }
 let expensesCache=[],remindersCache=[];
@@ -2392,7 +2392,10 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();closeD();}})
 <script defer src="js/40-salaries.js?v=20261223"></script>
 <script defer src="js/45-tarifs.js?v=20261223"></script>
 <script defer src="js/50-visitor.js?v=20261223"></script>
+<script defer src="js/55-dates.js?v=20261224"></script>
 <script defer src="js/60-chart.js?v=20261223"></script>
 <script defer src="js/70-catalog.js?v=20261223"></script>
+<script defer src="js/80-nav.js?v=20261224"></script>
+<script defer src="js/85-filters.js?v=20261224"></script>
 </body>
 </html>
