@@ -121,3 +121,37 @@ body.auth-lock #officine-header,body.auth-lock main,body.auth-lock #officine-foo
 :root[data-animate=false] .glow,:root[data-animate=false] #transition-fx svg{animation:none!important}:root[data-animate=false] #transition-fx svg{opacity:0}:root[data-animate=false] .banner,:root[data-animate=false] #banner-toggle .symbol,:root[data-animate=false] #nav a,:root[data-animate=false] #subnav .sn,:root[data-animate=false] .dr,:root[data-animate=false] .toast{transition:none!important}
 @media(prefers-reduced-motion:reduce){.glow,.gear,#transition-fx svg{animation:none!important}#transition-fx svg{display:none!important}.banner,#banner-toggle .symbol,#nav a,#subnav .sn,.dr,.toast{transition:none!important}}
 }
+
+/* Décors de l'Officine : un fond distinct de la bannière, immobile sous les rubriques. */
+@media screen {
+:root{
+ --page-art:url('fond-imperium.webp');--page-veil:#08121c12;
+}
+:root[data-theme=arcanum]{
+ --page-art:url('fond-arcanum.webp');--page-veil:#170c211a;
+}
+:root[data-theme=scriptorium]{
+ color-scheme:light;--bg:#f4e8d4;--pan:#fbf2e2;--pan2:#f5e8d1;--top:#f1e4ce;
+ --line:#bcae96;--line2:#877657;--tx:#25244e;--tx2:#494760;--gris:#565168;
+ --or:#39396b;--or2:#292858;--active:#e9dfcc;--accent-ink:#fff9ed;
+ --field:#fffbf2;--header-title:#25234e;--header-sub:#36315a;--hero:url('scriptorium-herbier.webp');
+ --left-glow:#b28d4c19;--right-glow:#635b8b16;--aroma:#9c7139;--powder:#626b97;--aroma-alt:#7c704c;
+ --shadow:0 3px 14px #55462c12;--overlay:#302b247a;--auth-shade:#f4e8d480;--auth-card:#fbf2e2;
+ --page-art:url('fond-scriptorium.webp');--page-veil:#f4e8d41c;
+}
+main{max-width:none;background-color:var(--bg);background-image:linear-gradient(var(--page-veil),var(--page-veil)),var(--page-art);background-position:center top;background-repeat:no-repeat;background-size:cover}
+main>.top,main>.wrap{width:100%;max-width:1700px;margin-inline:auto}
+/* Le motif s'inscrit uniquement dans l'espace libre du titre, sans recouvrir les actions. */
+main>.top>.sp{min-width:0;display:grid;place-items:center;overflow:hidden}
+main>.top>.sp::before{content:'';display:block;width:100%;max-width:240px;height:34px;background:var(--or);opacity:.62;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40' fill='none' stroke='black' stroke-width='1'%3E%3Cpath d='M4 20h82m68 0h82M34 16h52m68 0h52M64 24h22m68 0h22' opacity='.55'/%3E%3Ccircle cx='120' cy='20' r='17'/%3E%3Cpath d='M120 4.5l13.4 24h-26.8zM106.6 28.5h26.8'/%3E%3C/svg%3E") center / contain no-repeat;pointer-events:none}
+:root[data-theme=scriptorium] .banner:not(.compact){background-position:center 73%}
+:root[data-theme=scriptorium] .banner:before{background:linear-gradient(0deg,#f1e4ce52,transparent 25%,transparent 89%,#f8ead036);opacity:.5}
+:root[data-theme=scriptorium] .banner-title{text-shadow:0 1px 5px #fff3dacc}
+:root[data-theme=scriptorium] #officine-header #nav{border-top-color:#a7804d;background:linear-gradient(180deg,var(--pan),var(--top))}
+:root[data-theme=scriptorium] .utility,:root[data-theme=scriptorium] #officine-header #subnav,:root[data-theme=scriptorium] .navfoot{background:linear-gradient(180deg,var(--pan),var(--top))}
+:root[data-theme=scriptorium] .kpi{background:linear-gradient(145deg,#fcf4e6,var(--pan))}
+:root[data-theme=scriptorium] body:has(#nav a[data-sec="dash"].on) #view>.g.g4:first-child:has(>.kpi:nth-child(10))>.kpi:nth-child(4){border-color:#9c7139;background:linear-gradient(145deg,#fff3db,var(--pan))}
+:root[data-theme=scriptorium] .ph{background:linear-gradient(100deg,var(--pan2),var(--pan))}
+:root[data-theme=scriptorium] main>.top{background:linear-gradient(90deg,transparent 0,#f9edd8df 52px,#f9edd8df 155px,transparent 280px)}
+:root[data-theme=scriptorium] main>.top h2{text-shadow:0 0 5px #fff3da}
+}
